@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IVTEST-input-0-0</title>
+<style>
+body{margin:24px auto;max-width:720px;padding:0 16px;font:16px/1.6 system-ui,sans-serif;color:#1f2328}
+h1{font-size:18px;margin:0 0 8px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+nav a{padding:2px 8px;border:1px solid #d0d7de;border-radius:6px;color:#0969da;text-decoration:none;font-size:13px}
+nav a[aria-current]{background:#0969da;border-color:#0969da;color:#fff}
+#ed{position:relative;display:block;width:100%;min-height:96px;padding:10px 12px;border:1px solid #d0d7de;border-radius:8px;font:inherit;white-space:pre-wrap;outline:none}
+#ed:focus{border-color:#0969da;box-shadow:0 0 0 3px #0969da33}
+#ed:is(input,span){min-height:0}
+span#ed{display:inline-block;width:auto;min-width:160px;border-style:dashed}
+#ed p{margin:0 0 6px} .hint,#leak{font-size:13px;color:#6e7781;font-weight:400}
+#ed.placeholder p:has(>br:only-child)::before{content:"Type here";float:left;height:0;color:#8c959f;pointer-events:none}
+#ed.placeholder-inline:empty::before{content:"Type here";color:#8c959f;pointer-events:none}
+</style>
+</head>
+<body>
+<h1>可编辑控件实测（单实例 · 自动聚焦） <span id="leak">误带入提示正文：0</span></h1>
+<nav id="nav" aria-label="切换编辑器"></nav>
+<main id="stage"></main>
+<script>
+(function () {
+  'use strict';
+  var inN = 0, hkN = 0, leakN = 0, seen = 0, cur = '', domMark = '', nav = document.getElementById('nav'), stage = document.getElementById('stage'), leakEl = document.getElementById('leak');
+  function mk(t) { return document.createElement(t); }
+  function ed(h) { var e = mk('div'); e.contentEditable = 'true'; e.setAttribute('aria-multiline', 'true'); e.innerHTML = h; return e; }
+  var V = {
+    input: function () { var e = mk('input'); e.type = 'text'; e.autocomplete = 'off'; e.value = '单行输入初始文本'; return e; },
+    textarea: function () { var e = mk('textarea'); e.rows = 4; e.value = '多行文本初始内容'; return e; },
+    'ce-p': function () { return ed('<p>第一段文本</p><p>第二段文本</p>'); },
+    'ce-br': function () { return ed('第一行文本<br>第二行文本'); },
+    div: function () { return ed('纯 div 可编辑文本'); },
+    role: function () { var e = ed('角色文本框初始内容'); e.setAttribute('role', 'textbox'); return e; },
+    'hint-span': function () { var e = ed('可编辑 span 文本'); e.setAttribute('role', 'textbox'); return e; },
+    combo: function () { var e = ed('<p>选项一<br>选项二</p><p>选项三</p>'); e.setAttribute('role', 'combobox'); e.setAttribute('aria-haspopup', 'listbox'); e.setAttribute('aria-expanded', 'false'); return e; },
+    empty: function () { return ed('<p><br></p>'); },
+    middle: function () { return ed('前缀后缀'); },
+    css: function () { var e = ed('<p><br></p>'); e.className = 'placeholder'; e.setAttribute('role', 'textbox'); return e; },
+    'css-inline': function () { var e = ed(''); e.className = 'placeholder-inline'; e.setAttribute('role', 'textbox'); return e; }
+  };
+  function hits(t) { var n = 0, p = 0; while ((p = t.indexOf('Type here', p)) !== -1) { n++; p += 9; } return n; }
+  function domState(e) {   // css-inline retract evidence: strictly empty, a single <br>, or anything else
+    var cs = e.childNodes, n = cs.length;
+    if (n === 0) return 'empty';
+    if (n === 1 && cs[0].nodeType === 1 && cs[0].nodeName === 'BR') return 'br';
+    return 'other';
+  }
+  function counts() { document.title = 'IVTEST-' + cur + '-' + inN + '-' + hkN + (leakN ? '-leak' : '') + (domMark ? '-dom-' + domMark : ''); leakEl.textContent = '误带入提示正文：' + leakN; }
+  function mount() {
+    var raw = location.hash.slice(1);
+    cur = Object.prototype.hasOwnProperty.call(V, raw) ? raw : 'input';
+    stage.textContent = '';
+    seen = 0;
+    domMark = '';
+    var ls = nav.querySelectorAll('a');
+    for (var i = 0; i < ls.length; i++) {
+      if (ls[i].getAttribute('href') === '#' + cur) ls[i].setAttribute('aria-current', 'true'); else ls[i].removeAttribute('aria-current');
+    }
+    var el = V[cur]();
+    el.id = 'ed';
+    el.addEventListener('input', function () { inN++; var k = hits(el.isContentEditable ? el.textContent : el.value); if (k > seen) { leakN += k - seen; seen = k; } if (cur === 'css-inline') domMark = domState(el); counts(); });
+    stage.appendChild(el);
+    if (cur === 'hint-span') { var h = mk('span'); h.className = 'hint'; h.id = 'ed-hint'; h.textContent = ' 提示：此处为可编辑 span，旁边为关联提示文本。'; stage.appendChild(h); el.setAttribute('aria-describedby', 'ed-hint'); }
+    counts();
+    el.focus();
+    if (el.isContentEditable) {
+      var r = document.createRange(), s = getSelection();
+      if (cur === 'middle') { r.setStart(el.firstChild, 2); r.collapse(true); }
+      else if (cur === 'css') { r.setStart(el.firstChild, 0); r.collapse(true); }
+      else if (cur === 'css-inline') { r.setStart(el, 0); r.collapse(true); }
+      else { r.selectNodeContents(el); r.collapse(false); }
+      s.removeAllRanges(); s.addRange(r);
+    } else { try { el.setSelectionRange(el.value.length, el.value.length); } catch (err) {} }
+  }
+  Object.keys(V).forEach(function (k) { var a = mk('a'); a.href = '#' + k; a.textContent = k; nav.appendChild(a); });
+  document.addEventListener('keydown', function (e) {
+    var k = e.key || '', mod = /^(Control|Shift|Alt|AltGraph|Meta|OS|CapsLock)$/.test(k), ctrl = !e.repeat && (e.ctrlKey || e.metaKey) && !mod, enter = !e.repeat && (k === 'Enter' || e.keyCode === 13);
+    if (ctrl || enter) { if (ctrl && enter) e.preventDefault(); hkN++; counts(); }
+  }, true);
+  window.addEventListener('hashchange', mount);
+  mount();
+})();
+</script>
+</body>
+</html>

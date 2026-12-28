@@ -1,0 +1,7 @@
+# 墨流听写运行依赖（Python 3.10-3.13）
+# tkinter 随 Python 官方安装包提供，不能通过 pip 安装，启动脚本会单独校验。
+cryptography>=43.0.0
+keyring>=25.0.0
+pynput>=1.7.6
+sounddevice>=0.4.7
+pyperclip>=1.8.2

@@ -1,0 +1,18 @@
+[Unit]
+Description=InkVoice Right Ctrl dictation
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=notify
+NotifyAccess=all
+ExecStart=/usr/bin/python3 -B %h/.local/opt/inkvoice/main.py
+TimeoutStartSec=15
+Restart=on-failure
+RestartSec=4
+UMask=0077
+Environment=NO_PROXY=* no_proxy=*
+UnsetEnvironment=HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
+
+[Install]
+WantedBy=graphical-session.target

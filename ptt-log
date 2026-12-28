@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+if [ "$#" -eq 0 ]; then
+    set -- tail
+fi
+exec /usr/bin/python3 -B "$HOME/.local/opt/inkvoice/pttlog.py" --pretty "$@"

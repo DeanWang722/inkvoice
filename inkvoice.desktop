@@ -1,0 +1,38 @@
+# 墨流听写 InkVoice · Linux 应用菜单项（通用模板）
+# 安装说明：
+# 1. 把本文件复制到 ~/.local/share/applications/inkvoice.desktop；
+# 2. 把下面各条 Exec 中的 ~/.local/opt/inkvoice/main.py 替换成你的
+#    主目录绝对路径（如 /home/<用户名>/.local/opt/inkvoice/main.py）；
+#    桌面项 Exec 不经过 shell，不会自动展开 ~ 或 $HOME；
+# 3. 保存后在应用菜单搜索“墨流听写设置”；未出现时注销重登，或执行
+#    update-desktop-database ~/.local/share/applications/ 。
+# 用 scripts/install-ubuntu.py 自动部署时无需本模板：安装器会写入指向实际安装路径的菜单项。
+[Desktop Entry]
+Name=墨流听写设置
+Comment=设置听写快捷键、浮窗和麦克风，查看今日用量
+Exec=/usr/bin/python3 -B "~/.local/opt/inkvoice/main.py" --dashboard
+Type=Application
+Icon=audio-input-microphone
+Categories=Utility;
+Terminal=false
+Actions=Bailian;DeepSeek;Export;Microphone;Restore;
+
+[Desktop Action Bailian]
+Name=设置阿里云百炼密钥
+Exec=/usr/bin/python3 -B "~/.local/opt/inkvoice/main.py" --bailian
+
+[Desktop Action DeepSeek]
+Name=设置 DeepSeek 密钥
+Exec=/usr/bin/python3 -B "~/.local/opt/inkvoice/main.py" --deepseek
+
+[Desktop Action Export]
+Name=导出加密迁移包和查看口令
+Exec=/usr/bin/python3 -B "~/.local/opt/inkvoice/main.py" --export
+
+[Desktop Action Microphone]
+Name=选择麦克风
+Exec=/usr/bin/python3 -B "~/.local/opt/inkvoice/main.py" --microphone
+
+[Desktop Action Restore]
+Name=恢复 OpenWhispr 快捷键
+Exec=/usr/bin/python3 -B "~/.local/opt/inkvoice/main.py" --restore
