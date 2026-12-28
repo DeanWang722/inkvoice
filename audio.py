@@ -24,7 +24,8 @@ s16le / 低延迟; 单条后台线程持续读取, 全部音频驻留内存, 本
 构造参数: Recorder(device=None, max_seconds=300.0, latency_msec=5)
     device        PulseAudio 源名; None = 默认源, 即由 parec 读取
                   ``PULSE_SOURCE`` 环境变量或系统默认源(main.py 依赖
-                  ``PULSE_SOURCE`` 选定 VibeRemote 麦克风, 默认勿传本参数)。
+                  ``PULSE_SOURCE`` 指定所选默认音频输入设备/麦克风,
+                  默认勿传本参数)。
     max_seconds   录音硬上限; 到点自动停止并回收进程, 事后 stop() 仍可取回
                   已录部分(timed_out=True)。
     latency_msec  传给 parec 的目标延迟(ms), 数值越小延迟越低。

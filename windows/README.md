@@ -1,6 +1,8 @@
 # 墨流听写 InkVoice · Windows x64
 
-把光标放在输入框里，按住 **右 Ctrl** 说话。普通听写松键后一次写入；百炼 Message Live 在支持的输入框里边说边写，松键后用定稿原位替换草稿。使用自己的 API 密钥，可配置备用听写和文本修正。
+把光标放在输入框里，按住 **右 Ctrl** 说话。普通听写松键后一次写入；可选的阿里云百炼 Message Live 流式输入在支持的输入框里边说边写，松键后用定稿原位替换草稿。使用自己的 API 密钥，可配置备用听写和文本修正。
+
+InkVoice 是开放的通用语音转写客户端，不绑定任何特定服务商或专用硬件：主听写、备用与文本修正各组都可选「自定义」接入任意 OpenAI 兼容端点（自填服务地址与模型），内置的硅基流动、DeepSeek、阿里云百炼、OpenAI、Groq 预设只是省去填地址的便利项，按需自选即可；百炼 Message Live 是仅在选用百炼官方端点时可开启的实时流式扩展，并非必需依赖。
 
 **从源码运行：** 下载并解压完整源码，双击 `build.cmd`，再打开 `dist\InkVoice.exe`。脚本调用 Windows 本机 .NET Framework 4.x 的 `csc.exe`，无需 Visual Studio。
 
@@ -65,9 +67,9 @@
 
 ## 识别与主备顺序（`Recognition.cs`）
 
-- 平台（六家，主/备/修正各组独立选择）：硅基流动 `api.siliconflow.cn`（预置 FunAudioLLM/SenseVoiceSmall）、阿里云百炼 `dashscope.aliyuncs.com`（兼容模式，预置 `qwen3-asr-flash`）、DeepSeek `api.deepseek.com`（`/v1/tools/asr`）、OpenAI `api.openai.com`（预置 `whisper-1`）、Groq `api.groq.com`（预置 `whisper-large-v3`），以及自定义 OpenAI 兼容端点（服务地址自填，仅允许 HTTPS 或精确回环 HTTP）。模型候选由密钥填写后对当前服务地址的 `/models` 查询提供、亦可手填（见“首次启动与配置密钥”）；DeepSeek 听写请求不传模型字段；Message Live 模型固定为 `qwen-audio-3.1-asr-flash-message`，不参与候选选择。
+- 平台（六家，主/备/修正各组独立选择）：**自定义 OpenAI 兼容端点**（服务地址自填，仅允许 HTTPS 或精确回环 HTTP，可接入任意 OpenAI 兼容 ASR 或修正服务），以及可选的内置预设——硅基流动 `api.siliconflow.cn`（预置 FunAudioLLM/SenseVoiceSmall）、阿里云百炼 `dashscope.aliyuncs.com`（兼容模式，预置 `qwen3-asr-flash`）、DeepSeek `api.deepseek.com`（`/v1/tools/asr`）、OpenAI `api.openai.com`（预置 `whisper-1`）、Groq `api.groq.com`（预置 `whisper-large-v3`）。预设只是免填地址的便利项，并非必选服务。模型候选由密钥填写后对当前服务地址的 `/models` 查询提供、亦可手填（见“首次启动与配置密钥”）；DeepSeek 听写请求不传模型字段；Message Live 模型固定为 `qwen-audio-3.1-asr-flash-message`，不参与候选选择。
 - 主路先行，按备用一、备用二的顺序跳过已关闭的渠道。最新一路 2 秒未决时启动下一路；429、5xx、非超时连接失败或空白结果可立即推进，其余错误（如鉴权失败、超时）等满 2 秒再推进。首个非空结果返回后取消在途请求。每路请求 20 秒上限，整次识别共 22 秒总预算；硅基流动的非超时连接失败可重试一次。每个实际派发的渠道都会收到完整录音，可能分别收费。
-- 阿里云百炼 Message Live（`qwen-audio-3.1-asr-flash-message`，DashScope WebSocket 流式）：仅当主听写为百炼、服务地址为官方默认域名 `https://dashscope.aliyuncs.com` 且在设置中开启 Live 时可用。按下推送键即建连并流式上传，短按或取消也可能计费。按住超过 220 毫秒后，草稿在原输入框中实时更新。松键后等待全部句子定稿，若启用了文本修正，再修正一次，最后替换同一段草稿。
+- 阿里云百炼 Message Live（**可选的实时流式扩展，非必需依赖**；`qwen-audio-3.1-asr-flash-message`，DashScope WebSocket 流式）：仅当主听写为百炼、服务地址为官方默认域名 `https://dashscope.aliyuncs.com` 且在设置中主动开启 Live 时可用；使用其他平台或不开启 Live 时，一切按普通听写流程进行。按下推送键即建连并流式上传，短按或取消也可能计费。按住超过 220 毫秒后，草稿在原输入框中实时更新。松键后等待全部句子定稿，若启用了文本修正，再修正一次，最后替换同一段草稿。
 - Live 内联支持无选区的标准 Edit、RichEdit 控件。Chromium 网页及桌面应用中，程序用 UI Automation 核对可写状态、光标和前后文，从光标位置输入 Unicode 文字。草稿仅在末尾增长且光标位置确认无误时，只输入新增部分；改写时用 Shift+左方向键选中本轮草稿，核对选区后再替换。每批按键会临时释放并恢复按住的单侧 Ctrl。其他应用须能确认是可写纯文本框且光标位于末尾。内联不占用剪贴板；目标应用能看到并可能自动保存草稿。
 - 按 Esc 时，若能确认焦点和草稿未变，会尝试撤回本次草稿。若不支持内联且尚未写入，松键后按普通听写规则粘贴；焦点变更、手动改动草稿或无法确认写入状态时，仅复制定稿，原框可能保留草稿。诊断中的 `live_drafts` 统计提交次数，`draft_applied` 只统计确认写入的草稿，`draft_init` 记录初始化结果。
 - Live 的限制与回退：发送队列上限约 32 秒音频（1 MiB PCM），超限整段判败；松手后定稿限期约 4 秒。Chromium 内联仅在焦点未变、控件可写且能核对旧草稿与选区时进行；旧草稿或正文被改动、输入法或目标程序拦截/改写 Unicode 输入，或写后无法确认结果时可能中途停止写入，原框可能留下部分草稿，此时仅复制定稿。临时释放单侧 Ctrl 期间若按键状态变化或恢复失败，可能影响本次推送键或输入；撤回同样要求能重新核对焦点与草稿，无法确认时保留现状。建连、鉴权、流式或收尾失败、超时，服务端提前终止，或收尾时仍有未定稿草稿，改以整段录音按上述主备顺序重新上传。Live 与回退请求均可能计费；草稿句不进入定稿。

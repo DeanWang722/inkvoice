@@ -34,5 +34,5 @@ Name=选择麦克风
 Exec=/usr/bin/python3 -B "~/.local/opt/inkvoice/main.py" --microphone
 
 [Desktop Action Restore]
-Name=恢复 OpenWhispr 快捷键
+Name=恢复默认快捷键
 Exec=/usr/bin/python3 -B "~/.local/opt/inkvoice/main.py" --restore
